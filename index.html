@@ -156,11 +156,11 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   function isVerified(d){return d.status==='OK'}
   function statusInfo(s){
     if(s==='OK') return ['Verified','b-ok'];
-    if(/Duplicate|Placeholder|Incomplete/.test(s)) return [s.split(' – ')[0].replace('Placeholder','Placeholder'),'b-bad'];
+    if(/Duplicate|Placeholder|Incomplete/.test(s)) return [s.split(' – ')[0],'b-bad'];
     return ['Under review','b-warn'];
   }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function uniq(key, rows){var m={};rows.forEach(function(d){if(d[key])m[d[key]]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b)})}
+  function uniq(key, rows){var m=Object.create(null);rows.forEach(function(d){if(d[key])m[d[key]]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b)})}
   function fillSelect(sel, vals, label){
     var cur=sel.value;
     sel.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join('');
@@ -201,9 +201,9 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   var AL=window.MPD_ALIASES||{concepts:{},categories:{},subcategories:{},synonyms:[],spelling:[]};
   var GREEK={'α':'alpha','β':'beta','γ':'gamma','δ':'delta','ε':'epsilon','ϵ':'epsilon','ζ':'zeta','η':'eta','θ':'theta','ϑ':'theta','κ':'kappa','λ':'lambda','μ':'mu','ν':'nu','ξ':'xi','π':'pi','ρ':'rho','σ':'sigma','ς':'sigma','τ':'tau','φ':'phi','ϕ':'phi','χ':'chi','ψ':'psi','ω':'omega','Δ':'delta','Σ':'sigma','Ω':'omega','Φ':'phi','Ψ':'psi','Θ':'theta','Λ':'lambda','Π':'pi','Α':'alpha','Β':'beta','Γ':'gamma','Ε':'epsilon','Ζ':'zeta','Η':'eta','Ι':'iota','Κ':'kappa','Μ':'mu','Ν':'nu','Ο':'omicron','Ρ':'rho','Τ':'tau','Υ':'upsilon','Χ':'chi'};
   var GREEK_RE=/[αβγδεϵζηθϑκλμνξπρσςτφϕχψωΔΣΩΦΨΘΛΠΑΒΓΕΖΗΙΚΜΝΟΡΤΥΧ]/g;
-  var STOP={};('the of for and in a an to is are what whats show me find with how does do did can i my we you your it its this that on at by from or be been as about there has have get give tell list please parameter parameters value values data record records which where when why who any some').split(' ').forEach(function(w){STOP[w]=1});
+  var STOP=Object.create(null);('the of for and in a an to is are what whats show me find with how does do did can i my we you your it its this that on at by from or be been as about there has have get give tell list please parameter parameters value values data record records which where when why who any some').split(' ').forEach(function(w){STOP[w]=1});
   var PHRASES=[[/bed[\s_-]*nets?/g,'itn'],[/insecticide[\s_-]*treated[\s_-]*nets?/g,'itn'],[/life[\s_-]*expectancy/g,'lifespan'],[/blood[\s_-]*meals?/g,'feeding'],[/death[\s_-]*rates?/g,'mortality rate']];
-  var SPELLMAP={};AL.spelling.forEach(function(p){SPELLMAP[p[1]]=p[0]});
+  var SPELLMAP=Object.create(null);AL.spelling.forEach(function(p){SPELLMAP[p[1]]=p[0]});
 
   function norm(s){
     s=String(s==null?'':s).normalize('NFKD').replace(/[̀-ͯ]/g,'');
@@ -250,7 +250,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     });
     return out;
   }
-  var SYN={};
+  var SYN=Object.create(null);
   AL.synonyms.forEach(function(g){
     var st=g.filter(function(x){return x.indexOf(' ')<0}).map(function(x){return stem(SPELLMAP[x]||x)});
     st.forEach(function(w){SYN[w]=(SYN[w]||[]).concat(st.filter(function(x){return x!==w}))});
@@ -276,7 +276,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
 
   /* ---- build the search index once ---- */
   var FIELD_DEFS=[['name',6],['concept',6],['alias',5],['id',4],['est',3],['sub',3],['desc',2.5],['category',2],['catalias',1.5],['country',1.5],['region',1.5],['ptype',1],['units',1],['notes',1],['ref',1],['contributor',.5]];
-  var VOCAB=[],VSET={},FREQ={},SURFC={},SURF={};
+  var VOCAB=[],VSET=Object.create(null),FREQ=Object.create(null),SURFC=Object.create(null),SURF=Object.create(null);
   D.forEach(function(d){
     d._al=AL.concepts[d.concept]||[];
     var txt={name:d.name,concept:d.concept,alias:d._al.join(' ; '),id:d.id,est:d.est,sub:d.sub,desc:d.desc,category:d.category,
@@ -286,7 +286,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
       var t=toks(txt[f[0]],true).map(function(x){
         if(!VSET[x.s]){VSET[x.s]=1;VOCAB.push(x.s)}
         FREQ[x.s]=(FREQ[x.s]||0)+1;
-        var sc=SURFC[x.s]||(SURFC[x.s]={});sc[x.w]=(sc[x.w]||0)+1;
+        var sc=SURFC[x.s]||(SURFC[x.s]=Object.create(null));sc[x.w]=(sc[x.w]||0)+1;
         return x.s;
       });
       return [f[1],t];
@@ -297,7 +297,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   VOCAB.forEach(function(s){var best='',bc=-1,sc=SURFC[s];for(var w in sc){if(sc[w]>bc||(sc[w]===bc&&w.length<best.length)){best=w;bc=sc[w]}}SURF[s]=best||s});
 
   function expand(q){
-    var m={},direct=false,corrected=null,s=q.s;
+    var m=Object.create(null),direct=false,corrected=null,s=q.s;
     function add(w,v){if(!(m[w]>=v))m[w]=v}
     var cands=[[s,1]].concat((SYN[s]||[]).map(function(x){return [x,0.7]}));
     cands.forEach(function(c,ci){
@@ -321,7 +321,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     }
     return {m:m,direct:direct,corrected:corrected,w:q.w,s:s};
   }
-  var HL={};
+  var HL=Object.create(null);
   function runSearch(q,pool){
     q=String(q||'').replace(/\bmp[\s_\-]*(\d+)\b/gi,'mp $1');          // MP47, mp_0047, MP-47 -> id
     var all=toks(q,false,true);
@@ -337,7 +337,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
         if(ei.direct){qt.splice(i,2,cand);infos.splice(i,2,ei);fixes.push([jw,jw]);i--}
       }
     }
-    HL={};infos.forEach(function(inf){for(var w in inf.m)HL[w]=1});
+    HL=Object.create(null);infos.forEach(function(inf){for(var w in inf.m)HL[w]=1});
     infos.forEach(function(inf,i){
       if(!inf.direct&&/^[a-z]+$/.test(inf.w)&&inf.w.length>=5) inf.compact=inf.w;   // "birthrate" inside "human birth rate"
       if(inf.corrected) fixes.push([qt[i].w,SURF[inf.corrected]||inf.corrected]);
@@ -400,17 +400,18 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   }
   var current=[];
   function render(){
-    var res=runSearch(els.q.value, D.filter(function(d){return passFilters(d)}));
+    var qv=els.q.value.slice(0,300);
+    var res=runSearch(qv, D.filter(function(d){return passFilters(d)}));
     current=res.list;
     var hint='';
     if(res.active){
       if(res.fixes.length){
         var fixed=res.words.map(function(w){var f=res.fixes.filter(function(x){return x[0]===w})[0];return f?f[1]:w}).join(' ');
-        hint+='Showing results for <strong>'+esc(fixed)+'</strong> <span style="color:var(--muted)">(you typed “'+esc(els.q.value.trim())+'”)</span>. ';
+        hint+='Showing results for <strong>'+esc(fixed)+'</strong> <span style="color:var(--muted)">(you typed “'+esc(qv.trim())+'”)</span>. ';
       }
       if(res.partial) hint+='No record contains all your words, so these match <em>some</em> of them. ';
       if(!current.length && !els.all.checked){
-        var more=runSearch(els.q.value, D.filter(function(d){return passFilters(d,true)})).list.length;
+        var more=runSearch(qv, D.filter(function(d){return passFilters(d,true)})).list.length;
         if(more) hint+='<strong>'+more+'</strong> matching record'+(more===1?' is':'s are')+' still under review: tick “Also show records still under review”.';
       }
     }
@@ -454,11 +455,11 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     var b=e.target.closest('button[data-act]'); if(!b) return;
     var d=current[+b.closest('.rec').dataset.i], a=b.dataset.act;
     if(a==='cite') copy(citation(d),'Citation copied');
-    if(a==='val') copy(d.est,'Value copied');
+    if(a==='val'){if(d.est)copy(d.est,'Value copied');else toast('No value to copy for this record')}
     if(a==='link') copy(location.href.split('#')[0]+'#'+d.id,'Link copied');
   });
 
-  function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+  function csvCell(v){v=String(v==null?'':v);if(/^[=+@\t\r]/.test(v)||(v.charAt(0)==='-'&&!/^-?\d/.test(v)))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
   $('dl').addEventListener('click',function(){
     var keys=['id','category','sub','concept','ptype','name','desc','est','lo','hi','units','country','region','year','url','ref','notes','contributor','status'];
     var names=['ID','Category','Sub-category','Standardised parameter','Parameter type','Parameter name','Description','Point estimate','Lower bound','Upper bound','Units','Country','Region / setting','Year','Source URL','Source reference','Notes','Contributor','Review status'];
@@ -468,13 +469,14 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   });
 
   function update(){shown=PAGE;render()}
-  els.q.addEventListener('input',update);
-  els.q.addEventListener('keydown',function(e){if(e.key==='Escape'){els.q.value='';update()}});
-  $('try').addEventListener('click',function(e){var b=e.target.closest('button');if(b){els.q.value=b.textContent;update();els.q.focus()}});
+  var qTimer;
+  els.q.addEventListener('input',function(){clearTimeout(qTimer);qTimer=setTimeout(update,120)});
+  els.q.addEventListener('keydown',function(e){if(e.key==='Escape'){clearTimeout(qTimer);els.q.value='';update()}});
+  $('try').addEventListener('click',function(e){var b=e.target.closest('button');if(b){clearTimeout(qTimer);els.q.value=b.textContent;update();els.q.focus()}});
   [els.sub,els.country,els.type].forEach(function(s){s.addEventListener('change',update)});
   els.cat.addEventListener('change',function(){els.sub.value='';refreshFilters();update()});
   els.all.addEventListener('change',function(){refreshFilters();update()});
-  $('clear').addEventListener('click',function(){els.q.value='';els.cat.value='';els.sub.value='';els.country.value='';els.type.value='';refreshFilters();update()});
+  $('clear').addEventListener('click',function(){clearTimeout(qTimer);els.q.value='';els.cat.value='';els.sub.value='';els.country.value='';els.type.value='';refreshFilters();update()});
   els.more.addEventListener('click',function(){shown+=PAGE;render()});
 
   var root=document.documentElement;
@@ -484,7 +486,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     var n=dark?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('mpd-theme',n)}catch(e){}
   });
 
-  var verified=D.filter(isVerified), concepts={};D.forEach(function(d){if(d.concept)concepts[d.concept]=1});
+  var verified=D.filter(isVerified), concepts=Object.create(null);D.forEach(function(d){if(d.concept)concepts[d.concept]=1});
   $('statTotal').textContent=verified.length+' verified records ('+D.length+' in total)';
   $('statConcepts').textContent=Object.keys(concepts).length+' distinct parameters';
   refreshFilters(); render();
