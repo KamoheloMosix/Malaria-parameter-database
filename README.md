@@ -2,20 +2,20 @@
 
 Standardised malaria modelling parameters from sub-Saharan Africa research, compiled by MASHA students (University of Cape Town).
 
-- **Website:** open `index.html` (or the GitHub Pages link once published)
+- **Website:** https://kamohelomosix.github.io/Malaria-parameter-database/ (or open `index.html` locally)
 - **Data:** `data.csv` (all records, with review status) and `data.js` (same data, used by the website)
 - **Search aliases:** `aliases.js` (extra words people might type for each parameter; see below)
 
 ## Load the data in R
 ```r
-mpd <- read.csv("https://raw.githubusercontent.com/<USER>/<REPO>/main/data.csv", check.names = FALSE)
+mpd <- read.csv("https://raw.githubusercontent.com/KamoheloMosix/Malaria-parameter-database/main/data.csv", check.names = FALSE)
 subset(mpd, `Review status` == "OK" & `Sub-category` == "Vector control")
 ```
 
 ## Load the data in Python
 ```python
 import pandas as pd
-mpd = pd.read_csv("https://raw.githubusercontent.com/<USER>/<REPO>/main/data.csv")
+mpd = pd.read_csv("https://raw.githubusercontent.com/KamoheloMosix/Malaria-parameter-database/main/data.csv")
 mpd[mpd["Review status"] == "OK"]
 ```
 
@@ -35,6 +35,10 @@ might type (acronyms like EIP, symbols like mu_h, everyday phrases like "how lon
 - If you add a NEW standardised parameter to the data, add a line for it in `aliases.js` too.
 - `synonyms` = groups of words that mean the same thing; `spelling` = UK/US spellings and common misspellings.
 - Keep the commas and quotation marks exactly as they are, otherwise the search will stop working.
+
+## Reporting a mistake or a security problem
+- Wrong or missing value in the data: open an Issue on this repository with the record ID (e.g. MP-0047) and what looks wrong.
+- Security concern: see `SECURITY.md`.
 
 ## Licence and citation
 To be confirmed by the MASHA supervisor before public launch (suggested: CC BY 4.0).
