@@ -82,6 +82,7 @@ select{width:100%;margin-top:3px;padding:8px;border:1px solid var(--line);border
 .try button:hover{background:var(--tint)}
 .aka{font-size:13.5px;color:var(--muted)}
 mark{background:#ffe38a;color:#1c2733;border-radius:3px;padding:0 2px}
+[hidden]{display:none!important}
 .more{margin:14px auto;display:block;padding:9px 20px;border-radius:8px;border:1px solid var(--navy);background:var(--card);color:var(--accent);font-weight:600;cursor:pointer}
 footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -363,7 +364,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
       out.push({d:d,score:total+rescue,matched:rescue?qt.length:matched});
     });
     var full=out.filter(function(r){return r.matched===qt.length}),partial=false;
-    if(full.length){out=full}else{partial=out.length>0}
+    if(full.length){out=full}else if(/^\s*mp\s+\d+\s*$/i.test(q)){out=[]}else{partial=out.length>0}   // an ID search finds that record or nothing
     out.sort(function(a,b){return b.matched-a.matched||b.score-a.score||(a.d.id<b.d.id?-1:1)});
     return {list:out.map(function(r){return r.d}),partial:partial,fixes:fixes,active:true,words:qt.map(function(x){return x.w})};
   }
