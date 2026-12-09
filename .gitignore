@@ -1,0 +1,10 @@
+# never upload workbooks or drafts
+*.xlsx
+*.xls
+~$*
+
+# python / system junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
