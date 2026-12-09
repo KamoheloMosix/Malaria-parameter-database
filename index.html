@@ -153,9 +153,10 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   var $ = function(id){return document.getElementById(id)};
   var els = {q:$('q'),cat:$('fCat'),sub:$('fSub'),country:$('fCountry'),type:$('fType'),all:$('fAll'),list:$('list'),count:$('count'),more:$('more')};
 
-  function isVerified(d){return d.status==='OK'}
+  function isOK(s){return String(s==null?'':s).trim().toUpperCase()==='OK'}
+  function isVerified(d){return isOK(d.status)}
   function statusInfo(s){
-    if(s==='OK') return ['Verified','b-ok'];
+    if(isOK(s)) return ['Verified','b-ok'];
     if(/Duplicate|Placeholder|Incomplete/.test(s)) return [s.split(' – ')[0],'b-bad'];
     return ['Under review','b-warn'];
   }
@@ -164,17 +165,25 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   function fillSelect(sel, vals, label){
     var cur=sel.value;
     sel.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join('');
-    if(vals.indexOf(cur)>-1) sel.value=cur;
+    if(cur&&vals.indexOf(cur)<0){vals=vals.concat([cur]);sel.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join('')}
+    if(cur) sel.value=cur;
   }
   function pool(){return els.all.checked ? D : D.filter(isVerified)}
 
-  function refreshFilters(){
+  function others(d,skip){
+    if(skip!=='cat'&&els.cat.value&&d.category!==els.cat.value) return false;
+    if(skip!=='sub'&&els.sub.value&&d.sub!==els.sub.value) return false;
+    if(skip!=='country'&&els.country.value&&d.country!==els.country.value) return false;
+    if(skip!=='type'&&els.type.value&&d.ptype!==els.type.value) return false;
+    return true;
+  }
+  function refreshFilters(){             // each list only offers values that still have records under the other filters
     var p=pool();
-    fillSelect(els.cat, uniq('category',p), 'All categories');
-    var sp = els.cat.value ? p.filter(function(d){return d.category===els.cat.value}) : p;
-    fillSelect(els.sub, uniq('sub',sp), 'All sub-categories');
-    fillSelect(els.country, uniq('country',p), 'All countries');
-    fillSelect(els.type, uniq('ptype',p), 'All types');
+    function opts(skip,key){return uniq(key,p.filter(function(d){return others(d,skip)}))}
+    fillSelect(els.cat, opts('cat','category'), 'All categories');
+    fillSelect(els.sub, opts('sub','sub'), 'All sub-categories');
+    fillSelect(els.country, opts('country','country'), 'All countries');
+    fillSelect(els.type, opts('type','ptype'), 'All types');
   }
 
   function passFilters(d,ignoreStatus){
@@ -323,6 +332,8 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   }
   var HL=Object.create(null);
   function runSearch(q,pool){
+    var idm=/^\s*#?\s*mp[\s_\-]*0*(\d+)\s*$/i.exec(String(q||''));          // an ID search = exact record, nothing else
+    if(idm){HL=Object.create(null);return {list:pool.filter(function(d){return +String(d.id).replace(/\D/g,'')===+idm[1]}),partial:false,fixes:[],active:true,words:[]}}
     q=String(q||'').replace(/\bmp[\s_\-]*(\d+)\b/gi,'mp $1');          // MP47, mp_0047, MP-47 -> id
     var all=toks(q,false,true);
     var qt=all.filter(function(x){return !(STOP[x.w]||STOP[x.s])});
@@ -360,7 +371,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
       if(!rescue&&whole.length>=6&&whole.length<=40){var fm=whole.length>=9?2:1;d._c.forEach(function(c){if(Math.abs(c[1].length-whole.length)<=fm&&c[1].charAt(0)===whole.charAt(0)&&dist(whole,c[1],fm)<=fm){var sc=c[0]*0.6;if(sc>rescue)rescue=sc;if(!fz)fz=1}})}
       if(!matched&&!rescue) return;
       if(wholeLow.length>2&&d._nm.indexOf(wholeLow)>-1) total+=6;
-      if(d.status==='OK') total+=2; else if(/Duplicate|Placeholder|Incomplete/.test(d.status)) total-=3;
+      if(isOK(d.status)) total+=2; else if(/Duplicate|Placeholder|Incomplete/.test(d.status)) total-=3;
       out.push({d:d,score:total+rescue,matched:rescue?qt.length:matched});
     });
     var full=out.filter(function(r){return r.matched===qt.length}),partial=false;
@@ -389,6 +400,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     var shown=sc.slice(0,16).map(function(p){return highlight(p[0])}).join(' · ');
     return shown+(a.length>16?' · <span style="color:var(--muted)">+'+(a.length-16)+' more</span>':'');
   }
+  function rangeBad(d){var e=parseFloat(d.est),l=parseFloat(d.lo),h=parseFloat(d.hi);return isFinite(e)&&((isFinite(l)&&e<l)||(isFinite(h)&&e>h))}
   function valueHtml(d){
     if(!d.est) return '<span style="color:var(--muted)">no value</span>';
     var s=esc(d.est)+(d.units?' <span style="font-weight:400;color:var(--muted)">'+esc(d.units)+'</span>':'');
@@ -417,7 +429,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
     }
     $('hint').innerHTML=hint; $('hint').hidden=!hint;
     els.count.textContent=current.length+' record'+(current.length===1?'':'s');
-    if(!current.length){els.list.innerHTML='<div class="empty">No records match. Try different words or clear the filters.</div>';els.more.hidden=true;return}
+    if(!current.length){els.list.innerHTML='<div class="empty">No records match'+((els.cat.value||els.sub.value||els.country.value||els.type.value)?' this combination of filters. Try “Clear filters”':'. Try different words')+'.</div>';els.more.hidden=true;return}
     var html=current.slice(0,shown).map(function(d,i){
       var st=statusInfo(d.status);
       return '<details class="rec" data-i="'+i+'"><summary>'+
@@ -429,7 +441,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
         '<div class="detail">'+
           '<div class="wide"><h4>Description</h4><p>'+esc(d.desc||'—')+'</p></div>'+
           '<div><h4>Point estimate</h4><p>'+esc(d.est||'—')+' '+esc(d.units)+'</p></div>'+
-          '<div><h4>Range (lower – upper)</h4><p>'+((d.lo||d.hi)?esc(d.lo||'?')+' – '+esc(d.hi||'?'):'not reported')+'</p></div>'+
+          '<div><h4>Range (lower – upper)</h4><p>'+((d.lo||d.hi)?esc(d.lo||'?')+' – '+esc(d.hi||'?'):'not reported')+(rangeBad(d)?'<br><strong style="color:var(--bad,#c0392b)">⚠ The estimate lies outside this range, so the record is under review.</strong>':'')+'</p></div>'+
           '<div><h4>Parameter type</h4><p>'+esc(d.ptype||'—')+'</p></div>'+
           '<div><h4>Study setting</h4><p>'+esc(d.region||'—')+'</p></div>'+
           '<div class="wide"><h4>Also known as <span style="text-transform:none;font-weight:400">(words you can search for)</span></h4><p class="aka">'+akaHtml(d)+'</p></div>'+
@@ -473,7 +485,7 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   els.q.addEventListener('input',function(){clearTimeout(qTimer);qTimer=setTimeout(update,120)});
   els.q.addEventListener('keydown',function(e){if(e.key==='Escape'){clearTimeout(qTimer);els.q.value='';update()}});
   $('try').addEventListener('click',function(e){var b=e.target.closest('button');if(b){clearTimeout(qTimer);els.q.value=b.textContent;update();els.q.focus()}});
-  [els.sub,els.country,els.type].forEach(function(s){s.addEventListener('change',update)});
+  [els.sub,els.country,els.type].forEach(function(s){s.addEventListener('change',function(){refreshFilters();update()})});
   els.cat.addEventListener('change',function(){els.sub.value='';refreshFilters();update()});
   els.all.addEventListener('change',function(){refreshFilters();update()});
   $('clear').addEventListener('click',function(){clearTimeout(qTimer);els.q.value='';els.cat.value='';els.sub.value='';els.country.value='';els.type.value='';refreshFilters();update()});
@@ -491,9 +503,15 @@ footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
   $('statConcepts').textContent=Object.keys(concepts).length+' distinct parameters';
   refreshFilters(); render();
 
-  // deep link: index.html#MP-0047
-  var id=location.hash.slice(1);
-  if(/^MP-\d+$/.test(id)){els.all.checked=true;refreshFilters();els.q.value=id;update();var r=els.list.querySelector('details');if(r)r.open=true}
+  // deep link: index.html#MP-0047  (any capitalisation; follows the address if it changes)
+  function openFromHash(){
+    var id=''; try{id=decodeURIComponent(location.hash.slice(1)).trim().toUpperCase()}catch(e){return}
+    if(!/^MP-\d+$/.test(id)) return;
+    els.all.checked=true;refreshFilters();clearTimeout(qTimer);els.q.value=id;update();
+    var r=els.list.querySelector('details');if(r)r.open=true;
+  }
+  openFromHash();
+  window.addEventListener('hashchange',openFromHash);
 })();
 </script>
 </body>

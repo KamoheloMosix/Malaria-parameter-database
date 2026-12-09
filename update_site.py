@@ -74,6 +74,15 @@ for r in ws.iter_rows(min_row=2, values_only=True):
 if not rows:
     sys.exit("No data rows found (is column A / ID empty?).")
 
+# ---- 2b. tidy text + normalise status (safe, automatic) ---------------------
+fixed_status = []
+for d in rows:
+    for k, v in d.items():
+        v = re.sub(r'[ \t]*[\r\n]+[ \t]*', ' ', v)        # pasted line breaks -> one space
+        d[k] = re.sub(r' {2,}', ' ', v).strip()            # double spaces
+    if d['status'].lower() == 'ok' and d['status'] != 'OK':
+        fixed_status.append(d['id']); d['status'] = 'OK'   # "ok", "Ok", "OK " -> "OK"
+
 # ---- 3. sanity checks ------------------------------------------------------
 ids = [d['id'] for d in rows]
 dups = [i for i, n in collections.Counter(ids).items() if n > 1]
@@ -86,6 +95,28 @@ for s, n in collections.Counter(d['status'] or '(blank)' for d in rows).most_com
 warn = []
 if dups: warn.append("Duplicate IDs: %s" % dups)
 if errs: warn.append("Cells showing a spreadsheet error (#ERROR!, #REF!...) in: %s  <- fix these in the sheet" % errs)
+if fixed_status: print("\n(Fixed automatically: status written as 'ok'/'Ok' changed to 'OK' for %s)" % fixed_status)
+
+def num(v):
+    try: return float(v)
+    except ValueError: return None
+nonnum, badrange, badprop, okmissing, badyear = [], [], [], [], []
+for d in rows:
+    e, l, h = num(d['est']), num(d['lo']), num(d['hi'])
+    if any(d[k] and num(d[k]) is None for k in ('est', 'lo', 'hi')): nonnum.append(d['id'])
+    if (l is not None and h is not None and l > h) or (e is not None and ((l is not None and e < l) or (h is not None and e > h))): badrange.append(d['id'])
+    if e is not None and re.search(r'proportion|probability', d['units'], re.I) and not 0 <= e <= 1: badprop.append(d['id'])
+    if d['year'] and not re.fullmatch(r'\d{4}', d['year']): badyear.append(d['id'])
+    if d['status'] == 'OK':
+        miss = [k for k in ('est', 'units', 'ref', 'url', 'contributor', 'year') if not d[k]]
+        if miss: okmissing.append("%s (no %s)" % (d['id'], '/'.join(miss)))
+if nonnum:    warn.append("Value cells that are not a single number (this turns the whole column into text for R/Python users): %s\n      Keep one number per cell; put alternatives in Notes." % nonnum)
+if badrange:  warn.append("Estimate outside its own lower/upper range (or lower > upper): %s" % badrange)
+if badprop:   warn.append("Proportion/probability outside 0-1: %s" % badprop)
+if badyear:   warn.append("Year is not a single 4-digit year: %s\n      Put the main year in Year and the others in Notes." % badyear)
+if okmissing: warn.append("%d record(s) marked OK but incomplete (should be 'Needs checking' until filled in): %s" % (len(okmissing), okmissing[:20]))
+no_year = [d['id'] for d in rows if not d['year'] and d['status'] == 'OK']
+
 blank_concept = [d['id'] for d in rows if not d['concept']]
 if blank_concept: warn.append("Rows with no Standardised parameter (concept): %s" % blank_concept[:15])
 
@@ -119,7 +150,10 @@ keys = ['id','category','sub','concept','ptype','name','desc','est','lo','hi','u
 nice = ['ID','Category','Sub-category','Standardised parameter','Parameter type','Parameter name','Description','Point estimate','Lower bound','Upper bound','Units','Country','Region / setting','Year','Source URL','Source reference','Notes','Contributor','Review status']
 with open(os.path.join(HERE, 'data.csv'), 'w', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(nice)
-    for d in rows: w.writerow([d[k] for k in keys])
+    NUMERIC = {'est', 'lo', 'hi', 'year'}
+    def safe(k, v):                                   # stop spreadsheet apps running text that starts with = + @
+        return ("'" + v) if (k not in NUMERIC and v[:1] in ('=', '+', '@')) else v
+    for d in rows: w.writerow([safe(k, d[k]) for k in keys])
 print("\nDone. Updated data.js and data.csv in", HERE)
 
 # ---- 5. optional: push to GitHub ------------------------------------------
