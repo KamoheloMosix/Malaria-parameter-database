@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malaria Parameter Database</title>
+<meta name="description" content="A searchable database of malaria modelling parameters from sub-Saharan Africa research, compiled by MASHA.">
+<style>
+:root{
+  --bg:#f6f8fa; --card:#ffffff; --ink:#1c2733; --muted:#5b6b7a; --line:#dde3ea;
+  --navy:#1b4f72; --navy-ink:#ffffff; --tint:#d6eaf8; --accent:#1b4f72;
+  --ok:#1e7a46; --ok-bg:#e3f4ea; --warn:#8a5a00; --warn-bg:#fdf1d6; --bad:#9b2c2c; --bad-bg:#fde8e8;
+  --focus:#e08a00;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1720; --card:#17212c; --ink:#e6edf3; --muted:#9fb0c0; --line:#2a3846;
+    --navy:#2d6a95; --tint:#1d3346; --accent:#7ab8e0;
+    --ok:#6fd49a; --ok-bg:#16301f; --warn:#f0c15a; --warn-bg:#35290d; --bad:#f19a9a; --bad-bg:#381a1a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1720; --card:#17212c; --ink:#e6edf3; --muted:#9fb0c0; --line:#2a3846;
+  --navy:#2d6a95; --tint:#1d3346; --accent:#7ab8e0;
+  --ok:#6fd49a; --ok-bg:#16301f; --warn:#f0c15a; --warn-bg:#35290d; --bad:#f19a9a; --bad-bg:#381a1a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.hero{background:var(--navy);color:var(--navy-ink);padding:28px 0 22px}
+header.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.2px}
+header.hero p{margin:0;max-width:760px;opacity:.92}
+.hero .meta{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{background:rgba(255,255,255,.16);border-radius:99px;padding:3px 12px;font-size:13px}
+.hero button,.hero a.btn{background:#fff;color:#1b4f72;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:14px;text-decoration:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}
+.search{width:100%;padding:11px 14px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+label.f{display:block;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+select{width:100%;margin-top:3px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.row2{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;justify-content:space-between}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.chk input{width:18px;height:18px}
+.actions button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px}
+.actions button:hover{background:var(--tint)}
+.count{font-weight:600}
+.list{display:flex;flex-direction:column;gap:8px}
+.head,.rec>summary{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2.2fr) minmax(0,2fr) minmax(0,1.6fr) 92px;gap:12px;align-items:center}
+.head{padding:0 14px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.rec[open]{border-color:var(--navy);box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.rec>summary{list-style:none;cursor:pointer;padding:11px 14px}
+.rec>summary::-webkit-details-marker{display:none}
+.rec>summary:hover{background:var(--tint);border-radius:10px}
+.nm{font-weight:650;overflow-wrap:anywhere}
+.nm small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.val{font-variant-numeric:tabular-nums;font-weight:650}
+.val small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.cat{font-size:13px}
+.cat small{display:block;color:var(--muted)}
+.where{font-size:13px;overflow-wrap:anywhere}
+.badge{font-size:12px;font-weight:650;border-radius:99px;padding:2px 9px;text-align:center;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.detail{padding:4px 14px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}
+.detail h4{margin:10px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.detail p{margin:0;overflow-wrap:anywhere}
+.detail .wide{grid-column:1/-1}
+.detail .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;grid-column:1/-1}
+.detail button{border:1px solid var(--navy);background:transparent;color:var(--accent);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13.5px;font-weight:600}
+.detail button:hover{background:var(--tint)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.hint{background:var(--warn-bg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:0 0 10px;font-size:14px}
+.try{margin-top:8px;font-size:13px;color:var(--muted)}
+.try button{border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:99px;padding:2px 10px;margin:2px 2px;cursor:pointer;font-size:13px}
+.try button:hover{background:var(--tint)}
+.aka{font-size:13.5px;color:var(--muted)}
+mark{background:#ffe38a;color:#1c2733;border-radius:3px;padding:0 2px}
+.more{margin:14px auto;display:block;padding:9px 20px;border-radius:8px;border:1px solid var(--navy);background:var(--card);color:var(--accent);font-weight:600;cursor:pointer}
+footer{margin:30px 0 40px;color:var(--muted);font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (max-width:760px){
+  .head{display:none}
+  .rec>summary{grid-template-columns:1fr auto;gap:4px 10px}
+  .rec>summary .cat,.rec>summary .where{grid-column:1/-1}
+  .rec>summary .badge{grid-column:2;grid-row:1}
+  .detail{grid-template-columns:1fr}
+  header.hero h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Malaria Parameter Database</h1>
+    <p>Standardised malaria modelling parameters from sub-Saharan Africa research, compiled by MASHA students. Search, filter, copy the value and its citation.</p>
+    <div class="meta">
+      <span class="pill" id="statTotal"></span>
+      <span class="pill" id="statConcepts"></span>
+      <a class="btn" href="data.csv" download>Download full CSV</a>
+      <button id="theme" type="button" aria-label="Toggle dark mode">Dark / light</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-label="Search and filters">
+    <label class="f" for="q">Search</label>
+    <input id="q" class="search" type="search" placeholder="e.g. biting rate, ITN efficacy, mu_h, EIP, Benin…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <div class="try" id="try"><span>Try:</span> <button type="button">biting rate</button> <button type="button">bed net efficacy</button> <button type="button">mu_h</button> <button type="button">EIP</button> <button type="button">how long do mosquitoes live</button> <button type="button">SMC coverage</button></div>
+    <div class="filters">
+      <div><label class="f" for="fCat">Category</label><select id="fCat"></select></div>
+      <div><label class="f" for="fSub">Sub-category</label><select id="fSub"></select></div>
+      <div><label class="f" for="fCountry">Country</label><select id="fCountry"></select></div>
+      <div><label class="f" for="fType">Parameter type</label><select id="fType"></select></div>
+    </div>
+    <div class="row2">
+      <label class="chk"><input type="checkbox" id="fAll"> Also show records still under review</label>
+      <div class="actions">
+        <span class="count" id="count" role="status" aria-live="polite"></span>
+        <button id="clear" type="button">Clear filters</button>
+        <button id="dl" type="button">Download these results (CSV)</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="hint" id="hint" role="status" hidden></div>
+  <div class="head" aria-hidden="true"><span>Parameter</span><span>Value</span><span>Category</span><span>Setting</span><span>Status</span></div>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" type="button" hidden>Show more</button>
+
+  <footer>
+    <p><strong>Records marked "Verified"</strong> have been checked by the review team. Records still under review may contain missing metadata or unverified values; check the original source before using them in a model.</p>
+    <p>Data are collected from published papers and preprints; please cite the original source for any value you use. Compiled by the MASHA group, University of Cape Town.</p>
+  </footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script src="aliases.js"></script>
+<script>
+(function(){
+  var D = window.MPD_DATA || [];
+  var PAGE = 40, shown = PAGE;
+  var $ = function(id){return document.getElementById(id)};
+  var els = {q:$('q'),cat:$('fCat'),sub:$('fSub'),country:$('fCountry'),type:$('fType'),all:$('fAll'),list:$('list'),count:$('count'),more:$('more')};
+
+  function isVerified(d){return d.status==='OK'}
+  function statusInfo(s){
+    if(s==='OK') return ['Verified','b-ok'];
+    if(/Duplicate|Placeholder|Incomplete/.test(s)) return [s.split(' – ')[0].replace('Placeholder','Placeholder'),'b-bad'];
+    return ['Under review','b-warn'];
+  }
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function uniq(key, rows){var m={};rows.forEach(function(d){if(d[key])m[d[key]]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b)})}
+  function fillSelect(sel, vals, label){
+    var cur=sel.value;
+    sel.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join('');
+    if(vals.indexOf(cur)>-1) sel.value=cur;
+  }
+  function pool(){return els.all.checked ? D : D.filter(isVerified)}
+
+  function refreshFilters(){
+    var p=pool();
+    fillSelect(els.cat, uniq('category',p), 'All categories');
+    var sp = els.cat.value ? p.filter(function(d){return d.category===els.cat.value}) : p;
+    fillSelect(els.sub, uniq('sub',sp), 'All sub-categories');
+    fillSelect(els.country, uniq('country',p), 'All countries');
+    fillSelect(els.type, uniq('ptype',p), 'All types');
+  }
+
+  function passFilters(d,ignoreStatus){
+    if(!ignoreStatus && !els.all.checked && !isVerified(d)) return false;
+    if(els.cat.value && d.category!==els.cat.value) return false;
+    if(els.sub.value && d.sub!==els.sub.value) return false;
+    if(els.country.value && d.country!==els.country.value) return false;
+    if(els.type.value && d.ptype!==els.type.value) return false;
+    return true;
+  }
+
+  /* ================= SMART SEARCH =================
+     Everything typed is cleaned the same way as the data, so these all find the same thing:
+       "Biting Rate"  "biting   rate"  "BITING_RATE"  "biting-rate"  "bitingrate"  " biting rate "
+     - lower/upper case, accents, extra spaces, _ - . / , punctuation are ignored
+     - camelCase names are split (muV = mu V, durEL = dur EL); mu_h = mu h = muh
+     - Greek letters are understood (μ = mu), UK/US spellings are treated the same
+     - plurals and endings are ignored (nets = net, treated = treat)
+     - typos are tolerated (edit distance, swapped letters, doubled/missing letters)
+     - word starts work ("mortal" finds mortality)
+     - related words and everyday phrases come from aliases.js
+     - numbers match however they are written (0047 = 47, 0.50 = 0.5, 1,115,995 = 1115995)
+     - if no record has ALL the words, records with SOME of them are shown          */
+  var AL=window.MPD_ALIASES||{concepts:{},categories:{},subcategories:{},synonyms:[],spelling:[]};
+  var GREEK={'α':'alpha','β':'beta','γ':'gamma','δ':'delta','ε':'epsilon','ϵ':'epsilon','ζ':'zeta','η':'eta','θ':'theta','ϑ':'theta','κ':'kappa','λ':'lambda','μ':'mu','ν':'nu','ξ':'xi','π':'pi','ρ':'rho','σ':'sigma','ς':'sigma','τ':'tau','φ':'phi','ϕ':'phi','χ':'chi','ψ':'psi','ω':'omega','Δ':'delta','Σ':'sigma','Ω':'omega','Φ':'phi','Ψ':'psi','Θ':'theta','Λ':'lambda','Π':'pi','Α':'alpha','Β':'beta','Γ':'gamma','Ε':'epsilon','Ζ':'zeta','Η':'eta','Ι':'iota','Κ':'kappa','Μ':'mu','Ν':'nu','Ο':'omicron','Ρ':'rho','Τ':'tau','Υ':'upsilon','Χ':'chi'};
+  var GREEK_RE=/[αβγδεϵζηθϑκλμνξπρσςτφϕχψωΔΣΩΦΨΘΛΠΑΒΓΕΖΗΙΚΜΝΟΡΤΥΧ]/g;
+  var STOP={};('the of for and in a an to is are what whats show me find with how does do did can i my we you your it its this that on at by from or be been as about there has have get give tell list please parameter parameters value values data record records which where when why who any some').split(' ').forEach(function(w){STOP[w]=1});
+  var PHRASES=[[/bed[\s_-]*nets?/g,'itn'],[/insecticide[\s_-]*treated[\s_-]*nets?/g,'itn'],[/life[\s_-]*expectancy/g,'lifespan'],[/blood[\s_-]*meals?/g,'feeding'],[/death[\s_-]*rates?/g,'mortality rate']];
+  var SPELLMAP={};AL.spelling.forEach(function(p){SPELLMAP[p[1]]=p[0]});
+
+  function norm(s){
+    s=String(s==null?'':s).normalize('NFKD').replace(/[̀-ͯ]/g,'');
+    s=s.replace(/[‘’‛′´`]/g,"'").replace(/[“”]/g,'"').replace(/[‐-―−]/g,'-');
+    s=s.replace(GREEK_RE,function(c){return ' '+GREEK[c]+' '});
+    s=s.replace(/%/g,' percent ').replace(/&/g,' and ');
+    s=s.replace(/(\d),(?=\d{3}(?!\d))/g,'$1');      // 1,115,995 -> 1115995
+    s=s.replace(/(\d),(\d)/g,'$1.$2');              // 0,5 -> 0.5
+    s=s.replace(/(^|[^0-9])\.(\d)/g,'$10.$2');      // .5 -> 0.5
+    return s;
+  }
+  function compact(s){return norm(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
+  function numNorm(t){
+    if(/^\d+$/.test(t)) return t.replace(/^0+(?=\d)/,'');
+    if(/^\d+\.\d+$/.test(t)){var f=parseFloat(t),s=String(f);return /e/i.test(s)?t.replace(/0+$/,''):s}
+    return t;
+  }
+  function stem(w){
+    if(/^[0-9]/.test(w)) return numNorm(w);
+    if(w.length<4) return w;
+    if(w.length>4&&/ies$/.test(w)) w=w.slice(0,-3)+'y';
+    else if(/oes$/.test(w)) w=w.slice(0,-2);
+    else if(/(ch|sh|x|z|ss)es$/.test(w)) w=w.slice(0,-2);
+    else if(/[^s]s$/.test(w)) w=w.slice(0,-1);
+    if(w.length>5&&/ing$/.test(w)){w=w.slice(0,-3);if(/([^aeioulsz])\1$/.test(w))w=w.slice(0,-1)}
+    else if(w.length>4&&/ed$/.test(w)){w=w.slice(0,-2);if(/([^aeioulsz])\1$/.test(w))w=w.slice(0,-1)}
+    if(w.length>3&&/e$/.test(w)) w=w.slice(0,-1);
+    return w;
+  }
+  /* split into words: [{w: cleaned word, s: stem}] */
+  function toks(s,idx,phr){
+    s=norm(s);
+    s=s.replace(/([a-z]{2,})([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z]{2,})/g,'$1 $2');   // camelCase
+    s=s.toLowerCase().replace(/([a-z])\.(?=[0-9])/g,'$1 ');
+    if(phr) PHRASES.forEach(function(p){s=s.replace(p[0],p[1])});
+    var raw=s.match(/[a-z0-9]+(?:\.[0-9]+)?/g)||[],out=[];
+    raw.forEach(function(t){
+      t=SPELLMAP[t]||t;
+      var parts=t.match(/[a-z]+|[0-9]+(?:\.[0-9]+)?/g)||[t];
+      if(parts.length>1){
+        if(idx) out.push({w:t,s:stem(t)});            // keep "phi1" AND "phi","1" in the index
+        parts.forEach(function(p){p=SPELLMAP[p]||p;out.push({w:p,s:stem(p)})});
+      }else out.push({w:t,s:stem(t)});
+    });
+    return out;
+  }
+  var SYN={};
+  AL.synonyms.forEach(function(g){
+    var st=g.filter(function(x){return x.indexOf(' ')<0}).map(function(x){return stem(SPELLMAP[x]||x)});
+    st.forEach(function(w){SYN[w]=(SYN[w]||[]).concat(st.filter(function(x){return x!==w}))});
+  });
+  function dist(a,b,max){            // Damerau-Levenshtein (counts a swapped pair as ONE typo)
+    var la=a.length,lb=b.length,i,j;
+    if(Math.abs(la-lb)>max) return max+1;
+    var prev2=null,prev=[],cur;
+    for(j=0;j<=lb;j++) prev[j]=j;
+    for(i=1;i<=la;i++){
+      cur=[i];var rowMin=i;
+      for(j=1;j<=lb;j++){
+        var c=a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1;
+        var v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+c);
+        if(i>1&&j>1&&a.charCodeAt(i-1)===b.charCodeAt(j-2)&&a.charCodeAt(i-2)===b.charCodeAt(j-1)) v=Math.min(v,prev2[j-2]+1);
+        cur[j]=v;if(v<rowMin)rowMin=v;
+      }
+      if(rowMin>max) return max+1;
+      prev2=prev;prev=cur;
+    }
+    return prev[lb];
+  }
+
+  /* ---- build the search index once ---- */
+  var FIELD_DEFS=[['name',6],['concept',6],['alias',5],['id',4],['est',3],['sub',3],['desc',2.5],['category',2],['catalias',1.5],['country',1.5],['region',1.5],['ptype',1],['units',1],['notes',1],['ref',1],['contributor',.5]];
+  var VOCAB=[],VSET={},FREQ={},SURFC={},SURF={};
+  D.forEach(function(d){
+    d._al=AL.concepts[d.concept]||[];
+    var txt={name:d.name,concept:d.concept,alias:d._al.join(' ; '),id:d.id,est:d.est,sub:d.sub,desc:d.desc,category:d.category,
+      catalias:(AL.categories[d.category]||[]).concat(AL.subcategories[d.category+'|'+d.sub]||[]).join(' ; '),
+      country:d.country,region:d.region,ptype:d.ptype,units:d.units,notes:d.notes,ref:d.ref,contributor:d.contributor};
+    d._f=FIELD_DEFS.map(function(f){
+      var t=toks(txt[f[0]],true).map(function(x){
+        if(!VSET[x.s]){VSET[x.s]=1;VOCAB.push(x.s)}
+        FREQ[x.s]=(FREQ[x.s]||0)+1;
+        var sc=SURFC[x.s]||(SURFC[x.s]={});sc[x.w]=(sc[x.w]||0)+1;
+        return x.s;
+      });
+      return [f[1],t];
+    });
+    d._c=[[6,compact(d.name)],[6,compact(d.concept)]].concat(d._al.map(function(a){return [5,compact(a)]})).filter(function(c){return c[1]});
+    d._nm=norm(d.name+' '+d.concept).toLowerCase();
+  });
+  VOCAB.forEach(function(s){var best='',bc=-1,sc=SURFC[s];for(var w in sc){if(sc[w]>bc||(sc[w]===bc&&w.length<best.length)){best=w;bc=sc[w]}}SURF[s]=best||s});
+
+  function expand(q){
+    var m={},direct=false,corrected=null,s=q.s;
+    function add(w,v){if(!(m[w]>=v))m[w]=v}
+    var cands=[[s,1]].concat((SYN[s]||[]).map(function(x){return [x,0.7]}));
+    cands.forEach(function(c,ci){
+      var w=c[0],v=c[1];
+      if(VSET[w]){add(w,v);if(ci===0)direct=true}
+      if(w.length>=3){
+        for(var i=0;i<VOCAB.length;i++){var t=VOCAB[i];if(t!==w&&t.indexOf(w)===0){add(t,v*0.8);if(ci===0)direct=true}}
+      }
+    });
+    if(!direct&&s.length>=4&&!/^[0-9]/.test(s)){
+      var max=s.length>=8?2:1,bestD=9,bestF=-1;
+      for(var i=0;i<VOCAB.length;i++){
+        var t=VOCAB[i];
+        if(s.length<=5&&t.charAt(0)!==s.charAt(0)) continue;
+        var dd=dist(s,t,max);
+        if(dd<=max){
+          add(t,dd===1?0.6:0.45);
+          if(dd<bestD||(dd===bestD&&FREQ[t]>bestF)){bestD=dd;bestF=FREQ[t];corrected=t}
+        }
+      }
+    }
+    return {m:m,direct:direct,corrected:corrected,w:q.w,s:s};
+  }
+  var HL={};
+  function runSearch(q,pool){
+    q=String(q||'').replace(/\bmp[\s_\-]*(\d+)\b/gi,'mp $1');          // MP47, mp_0047, MP-47 -> id
+    var all=toks(q,false,true);
+    var qt=all.filter(function(x){return !(STOP[x.w]||STOP[x.s])});
+    if(!qt.length) qt=all;
+    if(!qt.length) return {list:pool,partial:false,fixes:[],active:false,words:[]};
+    var infos=qt.map(expand),fixes=[];
+    // stray spaces inside a word:  "mos quito" -> "mosquito"
+    for(var i=0;i<qt.length-1;i++){
+      if(!infos[i].direct&&!infos[i+1].direct){
+        var jw=qt[i].w+qt[i+1].w; jw=SPELLMAP[jw]||jw;
+        var cand={w:jw,s:stem(jw)},ei=expand(cand);
+        if(ei.direct){qt.splice(i,2,cand);infos.splice(i,2,ei);fixes.push([jw,jw]);i--}
+      }
+    }
+    HL={};infos.forEach(function(inf){for(var w in inf.m)HL[w]=1});
+    infos.forEach(function(inf,i){
+      if(!inf.direct&&/^[a-z]+$/.test(inf.w)&&inf.w.length>=5) inf.compact=inf.w;   // "birthrate" inside "human birth rate"
+      if(inf.corrected) fixes.push([qt[i].w,SURF[inf.corrected]||inf.corrected]);
+    });
+    var fz=0, whole=compact(q), wholeLow=norm(q).toLowerCase().trim(), out=[];
+    pool.forEach(function(d){
+      var total=0,matched=0;
+      infos.forEach(function(inf){
+        var best=0;
+        d._f.forEach(function(f){
+          var t=f[1];
+          for(var i=0;i<t.length;i++){var qv=inf.m[t[i]];if(qv){var sc=f[0]*qv;if(sc>best)best=sc}}
+        });
+        if(!best&&inf.compact){d._c.forEach(function(c){if(c[1].indexOf(inf.compact)>-1){var sc=c[0]*0.5;if(sc>best)best=sc}})}
+        if(best>0){total+=best;matched++}
+      });
+      var rescue=0;                                   // "mu h" / "ITN cov" / "phi 1" vs mu_h / ITNcov / phi1
+      if(whole.length>=3){d._c.forEach(function(c){if(c[1].indexOf(whole)>-1){var sc=c[0]*(c[1]===whole?1.5:0.85);if(sc>rescue)rescue=sc}})}
+      else if(whole.length===2){d._c.forEach(function(c){if(c[1]===whole){var sc=c[0]*1.5;if(sc>rescue)rescue=sc}})}
+      if(!rescue&&whole.length>=6&&whole.length<=40){var fm=whole.length>=9?2:1;d._c.forEach(function(c){if(Math.abs(c[1].length-whole.length)<=fm&&c[1].charAt(0)===whole.charAt(0)&&dist(whole,c[1],fm)<=fm){var sc=c[0]*0.6;if(sc>rescue)rescue=sc;if(!fz)fz=1}})}
+      if(!matched&&!rescue) return;
+      if(wholeLow.length>2&&d._nm.indexOf(wholeLow)>-1) total+=6;
+      if(d.status==='OK') total+=2; else if(/Duplicate|Placeholder|Incomplete/.test(d.status)) total-=3;
+      out.push({d:d,score:total+rescue,matched:rescue?qt.length:matched});
+    });
+    var full=out.filter(function(r){return r.matched===qt.length}),partial=false;
+    if(full.length){out=full}else{partial=out.length>0}
+    out.sort(function(a,b){return b.matched-a.matched||b.score-a.score||(a.d.id<b.d.id?-1:1)});
+    return {list:out.map(function(r){return r.d}),partial:partial,fixes:fixes,active:true,words:qt.map(function(x){return x.w})};
+  }
+  function highlight(text){
+    text=String(text==null?'':text);
+    var re=/[A-Za-z0-9]+(?:\.[0-9]+)?/g,out='',last=0,m;
+    while((m=re.exec(text))){
+      out+=esc(text.slice(last,m.index));
+      var hit=toks(m[0],false).some(function(x){return HL[x.s]});
+      out+=hit?'<mark>'+esc(m[0])+'</mark>':esc(m[0]);
+      last=m.index+m[0].length;
+    }
+    return out+esc(text.slice(last));
+  }
+  window.MPD_TEST={search:function(q,all){return runSearch(q,all?D:D.filter(isVerified)).list.map(function(d){return d.id})},data:D};
+  function akaHtml(d){
+    var a=(d._al||[]).slice();
+    if(!a.length) return '—';
+    var score=function(x){return toks(x,false).filter(function(t){return HL[t.s]}).length};
+    var sc=a.map(function(x,i){return [x,score(x),i]});
+    sc.sort(function(p,q){return q[1]-p[1]||p[2]-q[2]});
+    var shown=sc.slice(0,16).map(function(p){return highlight(p[0])}).join(' · ');
+    return shown+(a.length>16?' · <span style="color:var(--muted)">+'+(a.length-16)+' more</span>':'');
+  }
+  function valueHtml(d){
+    if(!d.est) return '<span style="color:var(--muted)">no value</span>';
+    var s=esc(d.est)+(d.units?' <span style="font-weight:400;color:var(--muted)">'+esc(d.units)+'</span>':'');
+    var r=(d.lo||d.hi)?'<small>range '+esc(d.lo||'?')+' – '+esc(d.hi||'?')+'</small>':'';
+    return s+r;
+  }
+  function citation(d){
+    return d.ref+(d.url?' '+d.url:'')+'  [MASHA Malaria Parameter Database, record '+d.id+']';
+  }
+  var current=[];
+  function render(){
+    var res=runSearch(els.q.value, D.filter(function(d){return passFilters(d)}));
+    current=res.list;
+    var hint='';
+    if(res.active){
+      if(res.fixes.length){
+        var fixed=res.words.map(function(w){var f=res.fixes.filter(function(x){return x[0]===w})[0];return f?f[1]:w}).join(' ');
+        hint+='Showing results for <strong>'+esc(fixed)+'</strong> <span style="color:var(--muted)">(you typed “'+esc(els.q.value.trim())+'”)</span>. ';
+      }
+      if(res.partial) hint+='No record contains all your words, so these match <em>some</em> of them. ';
+      if(!current.length && !els.all.checked){
+        var more=runSearch(els.q.value, D.filter(function(d){return passFilters(d,true)})).list.length;
+        if(more) hint+='<strong>'+more+'</strong> matching record'+(more===1?' is':'s are')+' still under review: tick “Also show records still under review”.';
+      }
+    }
+    $('hint').innerHTML=hint; $('hint').hidden=!hint;
+    els.count.textContent=current.length+' record'+(current.length===1?'':'s');
+    if(!current.length){els.list.innerHTML='<div class="empty">No records match. Try different words or clear the filters.</div>';els.more.hidden=true;return}
+    var html=current.slice(0,shown).map(function(d,i){
+      var st=statusInfo(d.status);
+      return '<details class="rec" data-i="'+i+'"><summary>'+
+        '<div class="nm">'+highlight(d.name)+'<small>'+esc(d.id)+(d.concept?' · '+highlight(d.concept):'')+'</small></div>'+
+        '<div class="val">'+valueHtml(d)+'</div>'+
+        '<div class="cat">'+esc(d.category)+'<small>'+esc(d.sub)+'</small></div>'+
+        '<div class="where">'+esc(d.country)+(d.year?' · '+esc(d.year):'')+'</div>'+
+        '<span class="badge '+st[1]+'">'+esc(st[0])+'</span></summary>'+
+        '<div class="detail">'+
+          '<div class="wide"><h4>Description</h4><p>'+esc(d.desc||'—')+'</p></div>'+
+          '<div><h4>Point estimate</h4><p>'+esc(d.est||'—')+' '+esc(d.units)+'</p></div>'+
+          '<div><h4>Range (lower – upper)</h4><p>'+((d.lo||d.hi)?esc(d.lo||'?')+' – '+esc(d.hi||'?'):'not reported')+'</p></div>'+
+          '<div><h4>Parameter type</h4><p>'+esc(d.ptype||'—')+'</p></div>'+
+          '<div><h4>Study setting</h4><p>'+esc(d.region||'—')+'</p></div>'+
+          '<div class="wide"><h4>Also known as <span style="text-transform:none;font-weight:400">(words you can search for)</span></h4><p class="aka">'+akaHtml(d)+'</p></div>'+
+          '<div class="wide"><h4>Notes</h4><p>'+esc(d.notes||'—')+'</p></div>'+
+          '<div class="wide"><h4>Source</h4><p>'+esc(d.ref||'—')+(d.url?(/^https?:\/\//i.test(d.url.trim())?'<br><a href="'+esc(d.url.trim())+'" target="_blank" rel="noopener noreferrer">'+esc(d.url)+'</a>':'<br>'+esc(d.url)):'')+'</p></div>'+
+          '<div><h4>Entered by</h4><p>'+esc(d.contributor||'—')+'</p></div>'+
+          '<div><h4>Review status</h4><p>'+esc(d.status)+'</p></div>'+
+          '<div class="btns"><button type="button" data-act="cite">Copy citation</button><button type="button" data-act="val">Copy value</button><button type="button" data-act="link">Copy link to this record</button></div>'+
+        '</div></details>';
+    }).join('');
+    els.list.innerHTML=html;
+    els.more.hidden = current.length<=shown;
+    if(!els.more.hidden) els.more.textContent='Show more ('+(current.length-shown)+' remaining)';
+  }
+
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},1600)}
+  function copy(text,msg){
+    function done(){toast(msg)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,fallback)}else fallback();
+    function fallback(){var a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity=0;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Copy failed – select the text manually')}a.remove()}
+  }
+  els.list.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-act]'); if(!b) return;
+    var d=current[+b.closest('.rec').dataset.i], a=b.dataset.act;
+    if(a==='cite') copy(citation(d),'Citation copied');
+    if(a==='val') copy(d.est,'Value copied');
+    if(a==='link') copy(location.href.split('#')[0]+'#'+d.id,'Link copied');
+  });
+
+  function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+  $('dl').addEventListener('click',function(){
+    var keys=['id','category','sub','concept','ptype','name','desc','est','lo','hi','units','country','region','year','url','ref','notes','contributor','status'];
+    var names=['ID','Category','Sub-category','Standardised parameter','Parameter type','Parameter name','Description','Point estimate','Lower bound','Upper bound','Units','Country','Region / setting','Year','Source URL','Source reference','Notes','Contributor','Review status'];
+    var out=[names.map(csvCell).join(',')].concat(current.map(function(d){return keys.map(function(k){return csvCell(d[k])}).join(',')}));
+    var blob=new Blob(['﻿'+out.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='malaria_parameters_filtered.csv';document.body.appendChild(a);a.click();a.remove();
+  });
+
+  function update(){shown=PAGE;render()}
+  els.q.addEventListener('input',update);
+  els.q.addEventListener('keydown',function(e){if(e.key==='Escape'){els.q.value='';update()}});
+  $('try').addEventListener('click',function(e){var b=e.target.closest('button');if(b){els.q.value=b.textContent;update();els.q.focus()}});
+  [els.sub,els.country,els.type].forEach(function(s){s.addEventListener('change',update)});
+  els.cat.addEventListener('change',function(){els.sub.value='';refreshFilters();update()});
+  els.all.addEventListener('change',function(){refreshFilters();update()});
+  $('clear').addEventListener('click',function(){els.q.value='';els.cat.value='';els.sub.value='';els.country.value='';els.type.value='';refreshFilters();update()});
+  els.more.addEventListener('click',function(){shown+=PAGE;render()});
+
+  var root=document.documentElement;
+  try{var t=localStorage.getItem('mpd-theme');if(t)root.setAttribute('data-theme',t)}catch(e){}
+  $('theme').addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);
+    var n=dark?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('mpd-theme',n)}catch(e){}
+  });
+
+  var verified=D.filter(isVerified), concepts={};D.forEach(function(d){if(d.concept)concepts[d.concept]=1});
+  $('statTotal').textContent=verified.length+' verified records ('+D.length+' in total)';
+  $('statConcepts').textContent=Object.keys(concepts).length+' distinct parameters';
+  refreshFilters(); render();
+
+  // deep link: index.html#MP-0047
+  var id=location.hash.slice(1);
+  if(/^MP-\d+$/.test(id)){els.all.checked=true;refreshFilters();els.q.value=id;update();var r=els.list.querySelector('details');if(r)r.open=true}
+})();
+</script>
+</body>
+</html>
